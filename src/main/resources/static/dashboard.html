@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard - AeroClinic</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="assets/css/styles.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="appSidebar">
+    <div class="sidebar-brand">
+      <svg viewBox="0 0 24 24" width="24" height="24"><path d="M19 10.5h-5.5V5c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v5.5H5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5h5.5V19c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-5.5H19c.83 0 1.5-.67 1.5-1.5s-.67-1.5-1.5-1.5z"/></svg>
+      <span>AeroClinic</span>
+    </div>
+    <ul id="sidebarMenu" class="sidebar-menu"></ul>
+    <div class="sidebar-profile mt-3">
+      <div class="sidebar-profile-avatar" id="userAvatar">A</div>
+      <div id="userName" class="mt-1"></div>
+    </div>
+  </aside>
+
+  <div class="content" id="mainContent">
+    <h1 class="mt-2">Dashboard</h1>
+    <div id="cardsContainer" class="d-flex flex-wrap" style="gap: 1rem;"></div>
+  </div>
+
+  <div id="toastContainer" class="toast"></div>
+  <div id="spinner" class="spinner"></div>
+
+  <script type="module">
+    import { Router } from './assets/js/router.js';
+    import { request } from './assets/js/api.js';
+    import { showToast, showSpinner, hideSpinner } from './assets/js/utils.js';
+
+    Router.init(); // ensure auth & sidebar
+
+    async function loadDashboard() {
+      const role = Router.getUserRole();
+      const container = document.getElementById('cardsContainer');
+      container.innerHTML = '';
+      showSpinner();
+      try {
+        if (role === 'ADMIN') {
+          const [doctorsRes, patientsRes, appointmentsRes] = await Promise.all([
+            request('GET', '/api/doctors'),
+            request('GET', '/api/patients'),
+            request('GET', '/api/appointments')
+          ]);
+          createCard('Total Doctors', doctorsRes.length, 'fas fa-user-md');
+          createCard('Total Patients', patientsRes.length, 'fas fa-procedures');
+          createCard('Total Appointments', appointmentsRes.length, 'fas fa-calendar-check');
+        } else if (role === 'DOCTOR') {
+          const appointments = await request('GET', '/api/appointments');
+          const today = new Date().toISOString().split('T')[0];
+          const todayCount = appointments.filter(a => a.doctorId === parseInt(JSON.parse(atob(localStorage.getItem('jwt').split('.')[1]).userId) && a.appointmentDate === today).length;
+          createCard('Today\'s Appointments', todayCount, 'fas fa-calendar-day');
+        } else if (role === 'PATIENT') {
+          const appointments = await request('GET', '/api/appointments');
+          const userId = JSON.parse(atob(localStorage.getItem('jwt').split('.')[1])).userId;
+          const myCount = appointments.filter(a => a.patientId == userId).length;
+          createCard('My Appointments', myCount, 'fas fa-calendar-check');
+        }
+      } catch (e) {
+        showToast(e.message || 'Failed to load dashboard', 'error');
+      } finally {
+        hideSpinner();
+      }
+    }
+
+    function createCard(title, value, iconClass) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.minWidth = '180px';
+      card.innerHTML = `<div class="d-flex align-center"><i class="${iconClass}" style="font-size:1.5rem;margin-right:0.5rem;"></i><h3>${title}</h3></div><p style="font-size:2rem;font-weight:600;">${value}</p>`;
+      document.getElementById('cardsContainer').appendChild(card);
+    }
+
+    // Load user name to sidebar profile
+    const payload = JSON.parse(atob(localStorage.getItem('jwt').split('.')[1] || '{}'));
+    if (payload && payload.email) {
+      document.getElementById('userName').textContent = payload.email;
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

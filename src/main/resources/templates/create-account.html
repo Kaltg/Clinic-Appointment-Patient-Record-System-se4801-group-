@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create Account – Medilink</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+    <div class="container">
+        <h1>Create Account</h1>
+        <form id="registerForm" class="form" method="post" action="/api/auth/register">
+            <div class="form-group">
+                <label for="name">Full Name</label>
+                <input type="text" id="name" name="name" placeholder="John Doe" required />
+            </div>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" placeholder="john@example.com" required />
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required />
+            </div>
+            <div class="form-group">
+                <label for="role">Role</label>
+                <select id="role" name="role" required>
+                    <option value="PATIENT">Patient</option>
+                    <option value="DOCTOR">Doctor</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-primary">Create Account</button>
+        </form>
+        <p class="switch-link">Already have an account? <a href="/login.html">Log in</a></p>
+    </div>
+    <script>
+        // Simple JS to handle JSON payload submission (fetch API)
+        const form = document.getElementById('registerForm');
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            const data = {
+                name: form.name.value,
+                email: form.email.value,
+                password: form.password.value,
+                role: form.role.value
+            };
+            try {
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (response.ok) {
+                    alert('Account created successfully!');
+                    window.location.href = '/login.html';
+                } else {
+                    const err = await response.json();
+                    alert('Error: ' + (err.message || 'Registration failed'));
+                }
+            } catch (err) {
+                alert('Network error: ' + err.message);
+            }
+        });
+    </script>
+</body>
+</html>

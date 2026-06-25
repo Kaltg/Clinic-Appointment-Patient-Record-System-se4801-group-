@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Patients - AeroClinic</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="assets/css/styles.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="appSidebar"></aside>
+
+  <div class="content">
+    <h1 class="mt-2">Patient Management</h1>
+    <div class="d-flex justify-between mb-3">
+      <input type="text" id="searchInput" class="input-field" placeholder="Search patients by name, email..." style="flex:1;max-width:300px;" />
+    </div>
+    <table class="table" id="patientsTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div id="toastContainer" class="toast"></div>
+  <div id="spinner" class="spinner"></div>
+
+  <script type="module">
+    import { Router } from './assets/js/router.js';
+    import { request } from './assets/js/api.js';
+    import { showToast, showSpinner, hideSpinner, confirmAction } from './assets/js/utils.js';
+
+    Router.init();
+    const tableBody = document.querySelector('#patientsTable tbody');
+    const searchInput = document.getElementById('searchInput');
+
+    async function loadPatients(query = '') {
+      showSpinner();
+      try {
+        let patients = [];
+        if (query) {
+          patients = await request('GET', `/api/patients/search?keyword=${encodeURIComponent(query)}`);
+        } else {
+          patients = await request('GET', '/api/patients');
+        }
+        tableBody.innerHTML = '';
+        patients.forEach(p => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${p.id}</td>
+            <td>${p.name || p.fullName || ''}</td>
+            <td>${p.email || ''}</td>
+            <td>
+              <button class="btn btn-danger btn-sm delete-btn" data-id="${p.id}"><i class="fas fa-trash"></i></button>
+            </td>
+          `;
+          tableBody.appendChild(tr);
+        });
+      } catch (e) {
+        showToast(e.message || 'Failed to load patients', 'error');
+      } finally {
+        hideSpinner();
+      }
+    }
+
+    // Search debounce
+    let debounce;
+    searchInput.addEventListener('input', () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => loadPatients(searchInput.value.trim()), 300);
+    });
+
+    // Delete handler
+    tableBody.addEventListener('click', async e => {
+      const btn = e.target.closest('button.delete-btn');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const confirmed = await confirmAction('Delete this patient?');
+      if (!confirmed) return;
+      showSpinner();
+      try {
+        await request('DELETE', `/api/patients/${id}`);
+        showToast('Patient deleted', 'success');
+        loadPatients(searchInput.value.trim());
+      } catch (err) {
+        showToast(err.message || 'Delete failed', 'error');
+      } finally {
+        hideSpinner();
+      }
+    });
+
+    loadPatients();
+  </script>
+</body>
+</html>

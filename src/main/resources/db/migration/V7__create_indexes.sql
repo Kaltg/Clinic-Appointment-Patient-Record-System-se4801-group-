@@ -1,0 +1,9 @@
+CREATE INDEX idx_users_email ON users(email);
+CREATE INDEX idx_appointments_date ON appointments(appointment_date);
+CREATE INDEX idx_patients_user ON patients(user_id);
+CREATE INDEX idx_doctors_user ON doctors(user_id);
+CREATE INDEX idx_appointments_patient ON appointments(patient_id);
+CREATE INDEX idx_appointments_doctor ON appointments(doctor_id);
+CREATE INDEX idx_medical_records_patient ON medical_records(patient_id);
+CREATE INDEX idx_medical_records_doctor ON medical_records(doctor_id);
+CREATE INDEX idx_prescriptions_medical_record ON prescriptions(medical_record_id);

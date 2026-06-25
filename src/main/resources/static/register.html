@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Register - EKClinic</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="assets/css/styles.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+</head>
+<body>
+  <div class="container mt-5">
+    <div class="card" style="max-width: 500px; margin: auto;">
+      <h2 class="text-center mt-3">Register</h2>
+      <div class="tab-switch mt-3" style="display:flex;justify-content:center;gap:1rem;">
+        <button id="patientTab" class="btn btn-success" type="button">Patient</button>
+        <button id="doctorTab" class="btn" type="button">Doctor</button>
+      </div>
+      <form id="registerForm" class="mt-3">
+        <!-- Common fields -->
+        <input type="email" id="email" class="input-field" placeholder="Email" required />
+        <input type="password" id="password" class="input-field" placeholder="Password" required />
+        <input type="password" id="confirmPassword" class="input-field" placeholder="Confirm Password" required />
+        <!-- Doctor‑only field -->
+        <input type="text" id="specialization" class="input-field" placeholder="Specialization" style="display:none;" />
+        <button type="submit" class="btn w-100 mt-2">Register</button>
+      </form>
+      <p class="text-center mt-3">Already have an account? <a href="login.html">Login</a></p>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast"></div>
+  <div id="spinner" class="spinner"></div>
+
+  <script type="module">
+    import { Auth } from './assets/js/auth.js';
+    import { Router } from './assets/js/router.js';
+
+    const toast = document.getElementById('toastContainer');
+    const spinner = document.getElementById('spinner');
+    const patientTab = document.getElementById('patientTab');
+    const doctorTab = document.getElementById('doctorTab');
+    const specializationInput = document.getElementById('specialization');
+    let selectedRole = 'PATIENT'; // default
+
+    function showToast(msg, type = 'info') {
+      toast.textContent = msg;
+      toast.className = `toast toast-${type} show`;
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    patientTab.addEventListener('click', () => {
+      selectedRole = 'PATIENT';
+      patientTab.classList.add('btn-success');
+      doctorTab.classList.remove('btn-success');
+      specializationInput.style.display = 'none';
+    });
+    doctorTab.addEventListener('click', () => {
+      selectedRole = 'DOCTOR';
+      doctorTab.classList.add('btn-success');
+      patientTab.classList.remove('btn-success');
+      specializationInput.style.display = 'block';
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = e.target.email.value.trim();
+      const password = e.target.password.value;
+      const confirmPassword = e.target.confirmPassword.value;
+      if (password !== confirmPassword) {
+        showToast('Passwords do not match', 'error');
+        return;
+      }
+      const payload = { email, password, role: selectedRole };
+      if (selectedRole === 'DOCTOR') {
+        const spec = specializationInput.value.trim();
+        if (spec) payload.specialization = spec;
+      }
+      spinner.classList.add('show');
+      try {
+        await Auth.register(payload);
+        showToast('Registration successful! Redirecting to login...', 'success');
+        setTimeout(() => window.location.href = '/login.html', 1500);
+      } catch (err) {
+        showToast(err.message || 'Registration failed', 'error');
+      } finally {
+        spinner.classList.remove('show');
+      }
+    });
+
+    Router.init(); // protect if needed (register stays public)
+  </script>
+</body>
+</html>

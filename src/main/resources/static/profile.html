@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile - AeroClinic</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/base.css" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="appSidebar"></aside>
+
+  <div class="content">
+    <h1 class="mt-2">My Profile</h1>
+    <section class="card">
+      <h2>Personal Information</h2>
+      <form id="profileForm">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" class="input-field" required />
+        </div>
+        <div class="form-group">
+          <label for="fullName">Full Name</label>
+          <input type="text" id="fullName" class="input-field" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Update Profile</button>
+      </form>
+    </section>
+
+    <section class="card mt-4">
+      <h2>Change Password</h2>
+      <form id="passwordForm">
+        <div class="form-group">
+          <label for="currentPassword">Current Password</label>
+          <input type="password" id="currentPassword" class="input-field" required />
+        </div>
+        <div class="form-group">
+          <label for="newPassword">New Password</label>
+          <input type="password" id="newPassword" class="input-field" required />
+        </div>
+        <div class="form-group">
+          <label for="confirmPassword">Confirm New Password</label>
+          <input type="password" id="confirmPassword" class="input-field" required />
+        </div>
+        <button type="submit" class="btn btn-success">Change Password</button>
+      </form>
+    </section>
+  </div>
+
+  <div id="toastContainer" class="toast"></div>
+  <div id="spinner" class="spinner"></div>
+
+  <script type="module">
+    import { Router } from './assets/js/router.js';
+    import { request } from './assets/js/api.js';
+    import { showToast, showSpinner, hideSpinner } from './assets/js/utils.js';
+
+    Router.init();
+
+    const profileForm = document.getElementById('profileForm');
+    const passwordForm = document.getElementById('passwordForm');
+
+    async function loadProfile() {
+      showSpinner();
+      try {
+        // Assuming a GET endpoint for current user info e.g., /api/users/me
+        const data = await request('GET', '/api/users/me');
+        document.getElementById('email').value = data.email || '';
+        document.getElementById('fullName').value = data.fullName || '';
+      } catch (e) {
+        showToast(e.message || 'Failed to load profile', 'error');
+      } finally {
+        hideSpinner();
+      }
+    }
+
+    profileForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const payload = {
+        email: document.getElementById('email').value.trim(),
+        fullName: document.getElementById('fullName').value.trim()
+      };
+      showSpinner();
+      try {
+        await request('PUT', '/api/users/me', payload);
+        showToast('Profile updated', 'success');
+      } catch (err) {
+        showToast(err.message || 'Update failed', 'error');
+      } finally {
+        hideSpinner();
+      }
+    });
+
+    passwordForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const current = document.getElementById('currentPassword').value;
+      const newPass = document.getElementById('newPassword').value;
+      const confirm = document.getElementById('confirmPassword').value;
+      if (newPass !== confirm) {
+        showToast('New passwords do not match', 'error');
+        return;
+      }
+      const payload = { currentPassword: current, newPassword: newPass };
+      showSpinner();
+      try {
+        await request('POST', '/api/auth/change-password', payload);
+        showToast('Password changed', 'success');
+        passwordForm.reset();
+      } catch (err) {
+        showToast(err.message || 'Password change failed', 'error');
+      } finally {
+        hideSpinner();
+      }
+    });
+
+    loadProfile();
+  </script>
+</body>
+</html>
